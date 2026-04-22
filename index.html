@@ -43,10 +43,16 @@
         return;
       }
 
-      // Build obsidian:// target client-side. URLSearchParams.toString()
-      // handles all URL-encoding so nothing the caller put in can inject
-      // into the URL structure.
-      var target = 'obsidian://open?' + new URLSearchParams({ vault: vault, file: file }).toString();
+      // Build obsidian:// target client-side. Obsidian mobile does NOT
+      // accept %2F-encoded slashes in the `file` param — it treats the
+      // whole path as one unfound name and falls back to the graph view.
+      // Desktop accepts both. We keep literal forward slashes and only
+      // encode the other URL-unsafe characters.
+      function encodePathPreservingSlashes(s) {
+        return encodeURIComponent(s).replace(/%2F/gi, '/');
+      }
+      var target = 'obsidian://open?vault=' + encodeURIComponent(vault) +
+        '&file=' + encodePathPreservingSlashes(file);
 
       // Defense in depth: refuse to honor anything that somehow doesn't
       // start with obsidian:// (would require breaking URLSearchParams).
