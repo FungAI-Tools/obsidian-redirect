@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Opening in Obsidian…</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      max-width: 520px; margin: 15vh auto; padding: 0 1rem;
+      text-align: center; line-height: 1.5;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+    #status { color: #777; margin-bottom: 2rem; }
+    a.manual {
+      display: inline-block; padding: 0.8rem 1.4rem;
+      background: #5a4cff; color: white; border-radius: 8px;
+      text-decoration: none; font-weight: 500;
+      word-break: break-all;
+    }
+    a.manual:hover { background: #4a3ce8; }
+    .err { color: #c33; }
+  </style>
+</head>
+<body>
+  <h1>Opening in Obsidian…</h1>
+  <p id="status">If nothing happens, tap the button below.</p>
+  <p><a id="manual" class="manual" href="#">Open note in Obsidian</a></p>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var vault = params.get('vault');
+      var file = params.get('file');
+      var status = document.getElementById('status');
+      var manual = document.getElementById('manual');
+
+      if (!vault || !file) {
+        status.className = 'err';
+        status.textContent = 'Missing vault or file parameter.';
+        manual.style.display = 'none';
+        return;
+      }
+
+      // Build obsidian:// target client-side. URLSearchParams.toString()
+      // handles all URL-encoding so nothing the caller put in can inject
+      // into the URL structure.
+      var target = 'obsidian://open?' + new URLSearchParams({ vault: vault, file: file }).toString();
+
+      // Defense in depth: refuse to honor anything that somehow doesn't
+      // start with obsidian:// (would require breaking URLSearchParams).
+      if (target.indexOf('obsidian://') !== 0) {
+        status.className = 'err';
+        status.textContent = 'Refusing to redirect to a non-obsidian URL.';
+        manual.style.display = 'none';
+        return;
+      }
+
+      manual.href = target;
+      manual.textContent = 'Open ' + decodeURIComponent(file).split('/').pop() + ' in Obsidian';
+
+      // Auto-redirect. If the OS intercepts the scheme, Obsidian opens.
+      // If not (no app installed, unusual browser), the user sees the
+      // manual button as a fallback.
+      try { window.location.replace(target); } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
